@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stok Bahan Ajar — SITTA | Universitas Terbuka</title>
+  <meta name="description"
+    content="Kelola stok bahan ajar UT – tambah, edit, hapus, dan cari buku di sistem SITTA." />
+
+  <!-- External Libraries -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Anti-flash dark mode -->
+  <script>if (localStorage.getItem('sittaDark') === '1') document.documentElement.classList.add('dark-pre');</script>
+  <style>.dark-pre body, .dark-pre { background: #121214 !important; }</style>
+
+  <!-- Tailwind Config -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "primary":          "#1c1c1e",
+            "on-primary":       "#ffffff",
+            "brand-yellow":     "#ffd02f",
+            "brand-yellow-deep":"#fcb900",
+            "brand-blue":       "#4262ff",
+            "brand-coral":      "#ff9999",
+            "success-accent":   "#00b473",
+            "surface":          "#f0f2f5",
+          },
+          fontFamily: { sans: ["Manrope", "sans-serif"] },
+        },
+      },
+    };
+  </script>
+
+  <!-- Auth Guard -->
+  <script>
+    if (!sessionStorage.getItem('sittaUser')) {
+      window.location.replace('index.html');
+    }
+  </script>
+
+  <style>
+    body { font-family: 'Manrope', sans-serif; background: #f0f2f5; }
+
+    /* Nav Link */
+    .nav-link {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      padding: 0 18px;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+    }
+    .nav-link:hover  { color: #fff; background: rgba(255, 255, 255, 0.1); }
+    .nav-link.active { color: #fff; border-bottom-color: #ffd02f; }
+
+    /* Book Card */
+    .book-card {
+      background: #fff;
+      border: 1px solid #e8e8e9;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: box-shadow 0.2s, transform 0.15s;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+    }
+    .book-card:hover {
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+      transform: translateY(-3px);
+    }
+    .card-actions {
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .book-card:hover .card-actions { opacity: 1; }
+
+    /* Buttons */
+    .btn-p {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      background: #1c1c1e;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-p:hover  { background: #050038; }
+    .btn-p:active { transform: scale(0.98); }
+
+    .btn-y { background: #ffd02f; color: #1c1c1e; }
+    .btn-y:hover { background: #fcb900; }
+
+    /* Modal Animation */
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-box { animation: modalIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .modal-overlay { animation: none; } /* Inherited from base styles if needed */
+
+    /* Empty state */
+    #empty-cards { display: none; }
+
+    /* Mobile menu */
+    .mobile-menu { display: none; flex-direction: column; gap: 2px; padding: 8px 0; }
+    @media(max-width: 768px) { .mobile-menu.open { display: flex; } }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { animation: spin 1s linear infinite; display: inline-block; }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col app-page">
+
+  <!-- ══ TOP NAVIGATION BAR ══ -->
+  <header id="topbar" class="bg-[#1c1c1e] text-white sticky top-0 z-50 h-[72px] border-b border-white/10">
+    <div class="flex items-center justify-between px-6 w-full max-w-[1440px] mx-auto h-full gap-4">
+
+      <!-- Brand + Nav (Desktop) -->
+      <div class="flex items-center h-full gap-0">
+        <a href="dashboard.html" class="flex items-center gap-2 mr-4 hover:opacity-90 transition-opacity">
+          <img src="src/assets/img/logo_ut.png" alt="Logo UT" class="w-8 h-8 object-contain" />
+          <span class="font-bold text-[17px] tracking-tight">SITTA</span>
+        </a>
+        <nav class="hidden md:flex items-center h-full">
+          <a href="dashboard.html" class="nav-link">Dashboard</a>
+          <a href="tracking.html"  class="nav-link">Tracking</a>
+          <a href="stok.html"      class="nav-link active" style="border-bottom-color:#ffd02f">Stok Bahan Ajar</a>
+        </nav>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <button onclick="openModal('add-modal')" class="btn-p btn-y text-sm mr-2 hidden md:inline-flex">
+          <span class="material-symbols-outlined text-[18px]">add</span> Tambah Buku
+        </button>
+        <button onclick="openModal('add-modal')"
+          class="md:hidden w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/15 transition-colors text-white/80 hover:text-white mr-1">
+          <span class="material-symbols-outlined text-[22px]">add</span>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <label class="dark-toggle hidden md:flex items-center" title="Mode Gelap">
+          <input type="checkbox" class="dark-mode-input" onchange="toggleDarkMode(this.checked)">
+          <div class="dark-toggle-track"></div>
+          <div class="dark-toggle-thumb">
+            <span class="material-symbols-outlined dark-toggle-icon"
+              style="font-size:11px;font-variation-settings:'FILL' 1">dark_mode</span>
+          </div>
+        </label>
+
+        <!-- User avatar dropdown -->
+        <div class="relative" id="user-dropdown-wrapper">
+          <button onclick="toggleUserMenu()"
+            class="flex items-center gap-2 hover:bg-white/15 rounded-full px-3 py-1.5 transition-colors">
+            <div id="user-avatar"
+              class="w-8 h-8 rounded-full bg-[#ffd02f] text-[#1c1c1e] flex items-center justify-center font-bold text-sm">
+              AS
+            </div>
+            <span id="user-name" class="hidden md:block text-sm font-semibold text-white/90">Admin SITTA</span>
+            <span class="material-symbols-outlined text-[18px] text-white/70">expand_more</span>
+          </button>
+
+          <div id="user-menu"
+            class="hidden absolute right-0 top-[60px] w-52 bg-[#1c1c1e] rounded-xl shadow-xl border border-white/10 py-2 z-50 slide-down">
+            <div class="px-4 py-3 border-b border-white/10">
+              <p class="text-sm font-bold text-white" id="menu-user-name">Admin SITTA</p>
+              <p class="text-xs text-white/60" id="menu-user-role">Administrator</p>
+            </div>
+
+            <!-- Dark mode toggle inside menu -->
+            <div class="flex items-center justify-between px-4 py-2.5 border-t border-white/10 mt-1">
+              <span class="flex items-center gap-3 text-sm text-white/80">
+                <span class="material-symbols-outlined text-[18px]">dark_mode</span> Mode Gelap
+              </span>
+              <label class="dark-toggle">
+                <input type="checkbox" class="dark-mode-input" onchange="toggleDarkMode(this.checked)">
+                <div class="dark-toggle-track"></div>
+                <div class="dark-toggle-thumb">
+                  <span class="material-symbols-outlined dark-toggle-icon"
+                    style="font-size:11px;font-variation-settings:'FILL' 1">dark_mode</span>
+                </div>
+              </label>
+            </div>
+            <div class="border-t border-white/10 mt-1 pt-1">
+              <button onclick="confirmLogout()"
+                class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition-colors">
+                <span class="material-symbols-outlined text-[18px]">logout</span> Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hamburger (mobile) -->
+        <button onclick="toggleMobileMenu()"
+          class="md:hidden w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/15 transition-colors">
+          <span class="material-symbols-outlined text-[22px]">menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div id="mobile-nav" class="mobile-menu bg-[#1c1c1e] border-t border-white/10 px-4">
+      <a href="dashboard.html"
+        class="flex items-center gap-3 px-4 py-3 text-white/80 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]">dashboard</span> Dashboard
+      </a>
+      <a href="tracking.html"
+        class="flex items-center gap-3 px-4 py-3 text-white/80 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]">local_shipping</span> Tracking
+      </a>
+      <a href="stok.html"
+        class="flex items-center gap-3 px-4 py-3 text-white font-semibold rounded-lg bg-white/10">
+        <span class="material-symbols-outlined text-[20px]">inventory_2</span> Stok Bahan Ajar
+      </a>
+    </div>
+  </header>
+
+  <!-- ══ MAIN CONTENT ══ -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-6 py-8">
+
+    <!-- Page Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+      <div>
+        <h1 class="text-3xl font-extrabold text-[#1c1c1e] tracking-tight">Stok Bahan Ajar</h1>
+        <p class="text-gray-600 text-sm mt-1">
+          Kelola inventaris buku – <span id="total-count">0</span> judul terdaftar, total <span id="total-stok">0</span> eksemplar
+        </p>
+      </div>
+      <!-- Search Input -->
+      <div class="relative w-full md:w-72">
+        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-[20px]">search</span>
+        <input id="search-input" type="text" placeholder="Cari nama atau kode buku…"
+          class="inp pl-11 pr-4 py-2.5 rounded-xl" oninput="filterCards()" />
+      </div>
+    </div>
+
+    <!-- Stats Strip -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white border border-gray-200 rounded-2xl p-4">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Total Judul</p>
+        <p class="text-2xl font-extrabold text-[#1c1c1e]" id="s-judul">0</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-2xl p-4">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Total Stok</p>
+        <p class="text-2xl font-extrabold text-[#1c1c1e]" id="s-stok">0</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-2xl p-4">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Stok Rendah</p>
+        <p class="text-2xl font-extrabold text-red-500" id="s-low">0</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-2xl p-4">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Stok Aman</p>
+        <p class="text-2xl font-extrabold text-green-600" id="s-ok">0</p>
+      </div>
+    </div>
+
+    <!-- Book Cards Grid -->
+    <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5"></div>
+
+    <!-- Empty state -->
+    <div id="empty-cards" class="flex flex-col items-center justify-center py-24 text-center">
+      <div class="w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
+        <span class="material-symbols-outlined text-gray-400 text-[44px]"
+          style="font-variation-settings:'FILL' 1">search_off</span>
+      </div>
+      <h3 class="text-lg font-bold text-gray-500 mb-1">Tidak ada hasil</h3>
+      <p class="text-sm text-gray-400">Coba kata kunci lain atau hapus filter.</p>
+    </div>
+  </main>
+
+  <!-- ══ FOOTER ══ -->
+  <footer class="bg-[#1c1c1e] text-white/60 py-5 px-6 mt-4">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-between">
+      <span class="text-sm font-semibold text-white/70">SITTA — Universitas Terbuka</span>
+      <p class="text-xs">Sistem Informasi Tiras dan Transaksi Bahan Ajar &copy; 2025</p>
+    </div>
+  </footer>
+
+  <!-- ══ MODAL: TAMBAH ══ -->
+  <div id="add-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+    <div class="modal-overlay absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal('add-modal')"></div>
+    <div class="modal-box relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 z-10 max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('add-modal')" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+      <div class="w-11 h-11 rounded-xl bg-yellow-50 flex items-center justify-center mb-4">
+        <span class="material-symbols-outlined text-yellow-700 text-[22px]"
+          style="font-variation-settings:'FILL' 1">add_circle</span>
+      </div>
+      <h2 class="text-xl font-bold text-[#1a1c1d] mb-5">Tambah Bahan Ajar</h2>
+      <form id="add-form" onsubmit="submitAdd(event)" class="flex flex-col gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Kode Barang *</label>
+          <input id="add-kode" type="text" placeholder="cth: EKMA4216" required class="inp" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Nama Bahan Ajar *</label>
+          <input id="add-nama" type="text" placeholder="Nama lengkap buku" required class="inp" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Jenis</label>
+            <select id="add-jenis" class="inp">
+              <option>BMP</option>
+              <option>Modul</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Edisi</label>
+            <input id="add-edisi" type="text" placeholder="cth: 1" class="inp" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Kode Lokasi</label>
+          <input id="add-lokasi" type="text" placeholder="cth: 0JKT01" class="inp" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Stok Awal *</label>
+          <input id="add-stok" type="number" placeholder="0" min="0" required class="inp" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Gambar Cover</label>
+          <input id="add-cover" type="file" accept="image/*" class="inp py-1.5" style="padding:8px" />
+        </div>
+        <div class="flex gap-3 mt-2">
+          <button type="button" onclick="closeModal('add-modal')"
+            class="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors">
+            Batal
+          </button>
+          <button type="submit" class="flex-1 btn-p btn-y justify-center">
+            <span class="material-symbols-outlined text-[18px]">save</span> Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══ MODAL: EDIT ══ -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+    <div class="modal-overlay absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal('edit-modal')"></div>
+    <div class="modal-box relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 z-10 max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('edit-modal')" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+      <div class="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center mb-4">
+        <span class="material-symbols-outlined text-blue-700 text-[22px]"
+          style="font-variation-settings:'FILL' 1">edit</span>
+      </div>
+      <h2 class="text-xl font-bold text-[#1a1c1d] mb-5">Edit Bahan Ajar</h2>
+      <form id="edit-form" onsubmit="submitEdit(event)" class="flex flex-col gap-4">
+        <input type="hidden" id="edit-id" />
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Kode Barang</label>
+          <input id="edit-kode" type="text" class="inp" readonly style="background:#f0f2f5;color:#77767b;" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Nama Bahan Ajar *</label>
+          <input id="edit-nama" type="text" required class="inp" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Jenis</label>
+            <select id="edit-jenis" class="inp">
+              <option>BMP</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Edisi</label>
+            <input id="edit-edisi" type="text" class="inp" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Stok *</label>
+          <input id="edit-stok" type="number" min="0" required class="inp" />
+        </div>
+        <div class="flex gap-3 mt-2">
+          <button type="button" onclick="closeModal('edit-modal')"
+            class="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors">
+            Batal
+          </button>
+          <button type="submit" class="flex-1 btn-p justify-center">
+            <span class="material-symbols-outlined text-[18px]">save</span> Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══ MODAL: HAPUS ══ -->
+  <div id="del-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+    <div class="modal-overlay absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="modal-box relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-7 z-10 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-4">
+        <span class="material-symbols-outlined text-red-500 text-[28px]"
+          style="font-variation-settings:'FILL' 1">delete</span>
+      </div>
+      <h2 class="text-xl font-bold text-[#1a1c1d] mb-2">Hapus Bahan Ajar?</h2>
+      <p class="text-gray-600 text-sm mb-1">Anda akan menghapus:</p>
+      <p id="del-nama" class="font-bold text-[#1c1c1e] mb-5">–</p>
+      <p class="text-xs text-red-400 mb-5">Tindakan ini tidak dapat dibatalkan.</p>
+      <div class="flex gap-3">
+        <button onclick="closeModal('del-modal')"
+          class="flex-1 py-3 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-50">
+          Batal
+        </button>
+        <button id="del-confirm-btn"
+          class="flex-1 py-3 rounded-xl bg-red-500 text-white font-semibold text-sm hover:bg-red-600">
+          Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL: Konfirmasi Logout ══ -->
+  <div id="logout-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+    <div class="modal-overlay absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="modal-box relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-7 z-10 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-4">
+        <span class="material-symbols-outlined text-red-500 text-[28px]"
+          style="font-variation-settings:'FILL' 1">logout</span>
+      </div>
+      <h2 class="text-xl font-bold text-[#1a1c1d] mb-2">Keluar dari SITTA?</h2>
+      <p class="text-gray-600 text-sm mb-6">
+        Anda akan keluar dari sesi aktif. Pastikan semua pekerjaan telah disimpan.
+      </p>
+      <div class="flex gap-3">
+        <button onclick="closeModal('logout-modal')"
+          class="flex-1 py-3 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors">
+          Batal
+        </button>
+        <button onclick="doLogout()"
+          class="flex-1 py-3 rounded-xl bg-red-500 text-white font-semibold text-sm hover:bg-red-600 transition-colors">
+          Ya, Keluar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-ct" class="fixed bottom-6 right-6 z-[9999] flex flex-col gap-2"></div>
+
+  <!-- Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script>
+    // ── Auth & User Init ──
+    const displayUser = requireAuth();
+    if (!displayUser) throw new Error("Not authenticated");
+
+    const initials = displayUser.avatar || displayUser.nama.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+    document.getElementById('user-avatar').textContent    = initials;
+    document.getElementById('user-name').textContent      = displayUser.nama;
+    document.getElementById('menu-user-name').textContent = displayUser.nama;
+    document.getElementById('menu-user-role').textContent = displayUser.role || 'Administrator';
+
+    // ── Global State ──
+    let books  = dataBahanAjar.map((b, i) => ({ ...b, id: b.id || i + 1 }));
+    let nextId = books.length + 1;
+
+    // ── Render ──
+    /** Merender daftar kartu buku ke DOM */
+    function render(list) {
+      const grid  = document.getElementById('cards-grid');
+      const empty = document.getElementById('empty-cards');
+      grid.innerHTML = '';
+
+      if (!list.length) {
+        empty.style.display = 'flex';
+        return;
+      }
+      empty.style.display = 'none';
+
+      list.forEach(b => {
+        const stokColor = b.stok > 300 ? 'bg-green-100 text-green-700'
+                        : b.stok > 100 ? 'bg-yellow-100 text-yellow-700'
+                        : 'bg-red-100 text-red-600';
+
+        const card = document.createElement('div');
+        card.className = 'book-card';
+        card.id = `card-${b.id}`;
+        card.innerHTML = `
+          <div class="relative aspect-[3/4] bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
+            <img src="${b.cover}" alt="${b.namaBarang}" class="w-full h-full object-cover"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'" />
+            <div class="hidden w-full h-full items-center justify-center flex-col gap-2 bg-gradient-to-br from-[#1c1c1e] to-[#00115c] absolute inset-0">
+              <span class="material-symbols-outlined text-white/30 text-[48px]" style="font-variation-settings:'FILL' 1">menu_book</span>
+              <span class="text-white/50 text-xs font-semibold text-center px-3">${b.kodeBarang}</span>
+            </div>
+            <!-- Hover actions -->
+            <div class="card-actions absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end justify-end p-3 gap-2">
+              <button onclick="openEdit(${b.id})" title="Edit"
+                class="w-8 h-8 rounded-full bg-white text-[#1c1c1e] flex items-center justify-center hover:bg-blue-600 hover:text-white transition-colors shadow">
+                <span class="material-symbols-outlined text-[16px]">edit</span>
+              </button>
+              <button onclick="openDelete(${b.id})" title="Hapus"
+                class="w-8 h-8 rounded-full bg-white text-red-500 flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors shadow">
+                <span class="material-symbols-outlined text-[16px]">delete</span>
+              </button>
+            </div>
+            <!-- Stock badge -->
+            <div class="absolute top-2 left-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full ${stokColor}">Stok: ${b.stok}</span>
+            </div>
+          </div>
+          <div class="p-4 flex flex-col gap-1 flex-1">
+            <span class="text-xs font-semibold text-gray-500">${b.kodeBarang}</span>
+            <h3 class="text-sm font-bold text-[#1a1c1d] leading-snug line-clamp-2">${b.namaBarang}</h3>
+            <div class="flex items-center justify-between mt-auto pt-3 border-t border-gray-200">
+              <span class="text-xs text-gray-500">${b.jenisBarang} · Ed. ${b.edisi}</span>
+              <span class="text-xs font-semibold text-gray-600">${b.kodeLokasi}</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      updateStats();
+    }
+
+    /** Memperbarui widget metrik di atas tabel */
+    function updateStats() {
+      const total   = books.length;
+      const totStok = books.reduce((sum, b) => sum + b.stok, 0);
+      const low     = books.filter(b => b.stok <= 100).length;
+      const ok      = books.filter(b => b.stok > 100).length;
+
+      document.getElementById('total-count').textContent = total;
+      document.getElementById('total-stok').textContent  = totStok.toLocaleString('id-ID');
+      document.getElementById('s-judul').textContent     = total;
+      document.getElementById('s-stok').textContent      = totStok.toLocaleString('id-ID');
+      document.getElementById('s-low').textContent       = low;
+      document.getElementById('s-ok').textContent        = ok;
+    }
+
+    // ── Filter ──
+    /** Menyaring kartu berdasarkan input pencarian */
+    function filterCards() {
+      const q = document.getElementById('search-input').value.toLowerCase().trim();
+      const filtered = q
+        ? books.filter(b => b.namaBarang.toLowerCase().includes(q) || b.kodeBarang.toLowerCase().includes(q))
+        : books;
+      render(filtered);
+    }
+
+    // ── Create ──
+    /** Menyimpan bahan ajar baru */
+    function submitAdd(e) {
+      e.preventDefault();
+      const coverInput = document.getElementById('add-cover');
+      let coverUrl = 'src/assets/img/placeholder.jpg';
+      if (coverInput && coverInput.files && coverInput.files[0]) {
+        coverUrl = URL.createObjectURL(coverInput.files[0]);
+      }
+
+      const newBook = {
+        id:          nextId++,
+        kodeBarang:  document.getElementById('add-kode').value.trim().toUpperCase(),
+        namaBarang:  document.getElementById('add-nama').value.trim(),
+        jenisBarang: document.getElementById('add-jenis').value,
+        edisi:       document.getElementById('add-edisi').value.trim() || '1',
+        kodeLokasi:  document.getElementById('add-lokasi').value.trim() || '–',
+        stok:        parseInt(document.getElementById('add-stok').value) || 0,
+        cover:       coverUrl
+      };
+
+      books.unshift(newBook);
+      document.getElementById('add-form').reset();
+      closeModal('add-modal');
+      render(books);
+      showToast(`"${newBook.namaBarang}" berhasil ditambahkan.`, 'success');
+    }
+
+    // ── Update ──
+    /** Membuka form edit dengan data terisi */
+    function openEdit(id) {
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+
+      document.getElementById('edit-id').value    = id;
+      document.getElementById('edit-kode').value  = b.kodeBarang;
+      document.getElementById('edit-nama').value  = b.namaBarang;
+      document.getElementById('edit-jenis').value = b.jenisBarang;
+      document.getElementById('edit-edisi').value = b.edisi;
+      document.getElementById('edit-stok').value  = b.stok;
+      openModal('edit-modal');
+    }
+
+    /** Menyimpan pembaruan edit */
+    function submitEdit(e) {
+      e.preventDefault();
+      const id  = parseInt(document.getElementById('edit-id').value);
+      const idx = books.findIndex(x => x.id === id);
+      if (idx < 0) return;
+
+      books[idx].namaBarang  = document.getElementById('edit-nama').value.trim();
+      books[idx].jenisBarang = document.getElementById('edit-jenis').value;
+      books[idx].edisi       = document.getElementById('edit-edisi').value.trim();
+      books[idx].stok        = parseInt(document.getElementById('edit-stok').value) || 0;
+
+      closeModal('edit-modal');
+      render(books);
+      showToast(`"${books[idx].namaBarang}" berhasil diperbarui.`, 'info');
+    }
+
+    // ── Delete ──
+    let pendingDelId = null;
+
+    /** Membuka konfirmasi hapus */
+    function openDelete(id) {
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+
+      pendingDelId = id;
+      document.getElementById('del-nama').textContent = b.namaBarang;
+      openModal('del-modal');
+      document.getElementById('del-confirm-btn').onclick = doDelete;
+    }
+
+    /** Menghapus bahan ajar dari list */
+    function doDelete() {
+      if (!pendingDelId) return;
+
+      const b = books.find(x => x.id === pendingDelId);
+      books = books.filter(x => x.id !== pendingDelId);
+      pendingDelId = null;
+
+      closeModal('del-modal');
+      render(books);
+      showToast(`"${b.namaBarang}" berhasil dihapus.`, 'error');
+    }
+
+    // ── UI Helpers ──
+    function toggleUserMenu() {
+      document.getElementById('user-menu').classList.toggle('hidden');
+    }
+    function toggleMobileMenu() {
+      document.getElementById('mobile-nav').classList.toggle('open');
+    }
+
+    // Menutup dropdown menu saat klik area luar
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('user-dropdown-wrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        const um = document.getElementById('user-menu');
+        if (um) um.classList.add('hidden');
+      }
+    });
+
+    // Eksekusi awal
+    render(books);
+  </script>
+</body>
+</html>

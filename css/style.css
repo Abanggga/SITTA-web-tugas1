@@ -1,0 +1,487 @@
+/* -------------------------------------------------------------
+   CSS VARIABLES (Design Tokens)
+   ------------------------------------------------------------- */
+:root {
+  /* Brand Colors */
+  --primary:            #1c1c1e;
+  --on-primary:         #ffffff;
+  --brand-yellow:       #ffd02f;
+  --brand-yellow-deep:  #fcb900;
+  --yellow-light:       #fff4c4;
+  --yellow-dark:        #746019;
+  --brand-blue:         #4262ff;
+  --blue-450:           #5b76fe;
+  --blue-pressed:       #2a41b6;
+  --brand-coral:        #ff9999;
+  --coral-light:        #ffc6c6;
+  --coral-dark:         #600000;
+  --brand-rose:         #ffd8f4;
+  --rose-light:         #fde0f0;
+  --brand-pink:         #fde0f0;
+  --brand-teal:         #0fbcb0;
+  --teal-light:         #c3faf5;
+  --moss-dark:          #187574;
+  --brand-orange-light: #ffe6cd;
+  --brand-red:          #fbd4d4;
+  --brand-red-dark:     #e3c5c5;
+  --success-accent:     #00b473;
+
+  /* Surface & Background */
+  --canvas:                    #ffffff;
+  --surface:                   #f7f8fa;
+  --surface-soft:              #fafbfc;
+  --surface-yellow:            #fff8e0;
+  --surface-pricing-featured:  #f5f3ff;
+
+  /* Borders */
+  --hairline:        #e0e2e8;
+  --hairline-soft:   #eef0f3;
+  --hairline-strong: #c7cad5;
+
+  /* Text */
+  --ink-deep:      #050038;
+  --ink:           #1c1c1e;
+  --charcoal:      #2c2c34;
+  --slate:         #555a6a;
+  --steel:         #6b6f7e;
+  --stone:         #8e91a0;
+  --muted:         #a5a8b5;
+  --on-dark:       #ffffff;
+  --on-dark-muted: #a5a8b5;
+
+  /* Misc */
+  --footer-bg: #1c1c1e;
+}
+
+/* -------------------------------------------------------------
+   BASE RESET
+   ------------------------------------------------------------- */
+* {
+  box-sizing: border-box;
+}
+
+/* -------------------------------------------------------------
+   CUSTOM SCROLLBAR
+   ------------------------------------------------------------- */
+::-webkit-scrollbar              { width: 6px; height: 6px; }
+::-webkit-scrollbar-track        { background: #f3f3f4; }
+::-webkit-scrollbar-thumb        { background: #c7c6ca; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover  { background: #77767b; }
+
+/* -------------------------------------------------------------
+   ANIMATIONS & KEYFRAMES
+   ------------------------------------------------------------- */
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+/* Animation utility classes */
+.modal-overlay { animation: overlayIn 0.2s ease; }
+.modal-box     { animation: modalIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.slide-down    { animation: slideDown 0.2s ease; }
+.fade-in       { animation: fadeIn 0.3s ease; }
+
+/* -------------------------------------------------------------
+   GLOBAL SMOOTH TRANSITION (Dark Mode Switch)
+   Only background, border, and text color — skip animation props.
+   ------------------------------------------------------------- */
+body, body * {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.15s ease;
+}
+
+/* Don't slow down entrance animations */
+body.dark .modal-box,
+body.dark .slide-down,
+body.dark .fade-in {
+  transition: none;
+}
+
+/* -------------------------------------------------------------
+   SIDEBAR OVERLAY (Mobile)
+   ------------------------------------------------------------- */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 39;
+  animation: overlayIn 0.2s ease;
+}
+.sidebar-overlay.active { display: block; }
+
+/* -------------------------------------------------------------
+   TOAST NOTIFICATIONS
+   ------------------------------------------------------------- */
+#toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: #1c1c1e;
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  animation: slideDown 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+}
+.toast.success { border-left: 4px solid #00b473; }
+.toast.error   { border-left: 4px solid #ba1a1a; }
+.toast.info    { border-left: 4px solid #4262ff; }
+
+/* -------------------------------------------------------------
+   TRACKING TIMELINE
+   ------------------------------------------------------------- */
+.tracking-timeline {
+  position: relative;
+}
+.tracking-timeline::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: #e0e2e8;
+}
+.timeline-item {
+  position: relative;
+  padding-left: 44px;
+  padding-bottom: 24px;
+}
+.timeline-dot {
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #e0e2e8;
+  background: #fff;
+  z-index: 1;
+}
+.timeline-dot.done {
+  background: #5f78ff;
+  border-color: #5f78ff;
+}
+.timeline-dot.active {
+  background: #5f78ff;
+  border-color: #5f78ff;
+  box-shadow: 0 0 0 4px rgba(95, 120, 255, 0.2);
+  animation: pulse-dot 2s infinite;
+}
+
+/* -------------------------------------------------------------
+   STOCK CARD — Hover Actions
+   ------------------------------------------------------------- */
+.book-card .card-actions {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.book-card:hover .card-actions {
+  opacity: 1;
+}
+
+/* -------------------------------------------------------------
+   NAV ACTIVE INDICATOR
+   ------------------------------------------------------------- */
+.nav-active {
+  border-bottom: 2px solid #ffd02f;
+}
+
+/* -------------------------------------------------------------
+   FORM FOCUS RING (override browser default)
+   ------------------------------------------------------------- */
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+}
+
+/* -------------------------------------------------------------
+   SEAMLESS INPUT DESIGN
+   Underline-only style: clean, borderless, modern.
+   Applied via class .inp on all pages.
+   ------------------------------------------------------------- */
+.inp {
+  width: 100%;
+  padding: 10px 4px;
+  border: none !important;
+  border-bottom: 2px solid #d0d3de !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #1a1c1d;
+  font-size: 14px;
+  font-family: 'Manrope', sans-serif;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
+  box-shadow: none !important;
+}
+.inp:focus {
+  border-bottom-color: #4262ff !important;
+  box-shadow: 0 2px 0 0 rgba(66, 98, 255, 0.2) !important;
+  background: transparent !important;
+}
+.inp::placeholder {
+  color: #a5a8b5;
+}
+/* Select arrow visible */
+select.inp {
+  appearance: auto;
+  cursor: pointer;
+}
+/* File input tweak */
+input[type="file"].inp {
+  padding: 8px 4px;
+  cursor: pointer;
+}
+
+/* Dark mode overrides for seamless inputs */
+body.dark .inp {
+  color: #e8e8ea !important;
+  border-bottom-color: #3a3a45 !important;
+  background: transparent !important;
+}
+body.dark .inp:focus {
+  border-bottom-color: #60a5fa !important;
+  box-shadow: 0 2px 0 0 rgba(96, 165, 250, 0.25) !important;
+}
+body.dark .inp::placeholder {
+  color: #6b6f7e !important;
+}
+/* Readonly / disabled inputs */
+body.dark .inp[readonly],
+.inp[readonly] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* -------------------------------------------------------------
+   CARD SHADOWS (Light Mode only)
+   ------------------------------------------------------------- */
+body.app-page:not(.dark) .bg-white.rounded-2xl,
+body.app-page:not(.dark) .bg-white.rounded-xl,
+body.app-page:not(.dark) .stat-card,
+body.app-page:not(.dark) .book-card,
+body.app-page:not(.dark) .result-panel > .bg-white {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+/* =============================================================
+   DARK MODE TOGGLE SWITCH
+   ============================================================= */
+.dark-toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.dark-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+.dark-toggle-track {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 22px;
+  cursor: pointer;
+  transition: background 0.3s;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.dark-toggle input:checked + .dark-toggle-track {
+  background: #ffd02f;
+  border-color: #ffd02f;
+}
+.dark-toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.dark-toggle input:checked ~ .dark-toggle-thumb {
+  transform: translateX(18px);
+  background: #1c1c1e;
+}
+.dark-toggle-icon {
+  font-size: 10px;
+  line-height: 1;
+  color: #ffd02f;
+  transition: opacity 0.2s;
+}
+.dark-toggle input:checked ~ .dark-toggle-thumb .dark-toggle-icon {
+  color: #fff;
+}
+
+/* =============================================================
+   DARK MODE — Overrides
+   ============================================================= */
+
+/* Body */
+body.dark {
+  background: #121214 !important;
+  color: #e8e8ea;
+}
+
+/* Main content area */
+body.dark main,
+body.dark .main-content {
+  background: #121214;
+}
+
+/* Cards & white panels */
+body.dark .stat-card,
+body.dark .book-card,
+body.dark .bg-white,
+body.dark [class*="bg-white"] {
+  background-color: #1e1e22 !important;
+  border-color: #2e2e36 !important;
+  color: #e8e8ea !important;
+}
+
+/* Table rows */
+body.dark .divide-y > * {
+  border-color: #2e2e36 !important;
+}
+body.dark .hover\:bg-gray-50:hover {
+  background: #26262e !important;
+}
+
+/* Borders */
+body.dark .border-gray-200,
+body.dark .border-gray-200,
+body.dark .border-\[\#e8e8e9\] {
+  border-color: #2e2e36 !important;
+}
+
+/* Text */
+body.dark .text-\[\#1c1c1e\],
+body.dark .text-\[\#1a1c1d\] { color: #e8e8ea !important; }
+body.dark .text-gray-700     { color: #c5c6cf !important; }
+body.dark .text-gray-600     { color: #8e91a0 !important; }
+body.dark .text-gray-500     { color: #6b6f7e !important; }
+body.dark .text-blue-700,
+body.dark .text-blue-600,
+body.dark .text-blue-500     { color: #60a5fa !important; }
+
+/* Backgrounds */
+body.dark .bg-gray-50          { background: #1e1e22 !important; }
+body.dark .bg-gray-100         { background: #26262e !important; }
+body.dark .bg-\[\#f0f2f5\]    { background: #121214 !important; }
+body.dark .surface             { background: #1e1e22 !important; }
+
+/* Tinted backgrounds */
+body.dark .bg-blue-50          { background: rgba(66, 98, 255, 0.1) !important; }
+body.dark .bg-green-50         { background: rgba(0, 180, 115, 0.1) !important; }
+body.dark .bg-yellow-50        { background: rgba(255, 208, 47, 0.1)  !important; }
+body.dark .bg-red-50           { background: rgba(186, 26, 26, 0.1)   !important; }
+
+/* Keep dark text on bright yellow containers */
+body.dark .bg-\[\#ffd02f\],
+body.dark .bg-\[\#ffd02f\] *,
+body.dark .btn-y,
+body.dark .btn-y * {
+  color: #1c1c1e !important;
+}
+
+/* Footer */
+body.dark footer { background: #0a0a0b !important; }
+
+/* User Dropdown */
+body.dark #user-menu {
+  background: #1e1e22 !important;
+  border-color: #2e2e36 !important;
+}
+body.dark #user-menu p                             { color: #e8e8ea !important; }
+body.dark #user-menu a,
+body.dark #user-menu button:not(.text-red-600)     { color: #c5c6cf !important; }
+body.dark #user-menu a:hover,
+body.dark #user-menu button:not(.text-red-600):hover { background: #26262e !important; }
+body.dark #user-menu .border-gray-200             { border-color: #2e2e36 !important; }
+
+/* Modals */
+body.dark .modal-box {
+  background: #1e1e22 !important;
+  border-color: #2e2e36 !important;
+}
+body.dark .modal-box h2,
+body.dark .modal-box p      { color: #e8e8ea !important; }
+body.dark .modal-box label  { color: #c5c6cf !important; }
+
+/* Form inputs inside modals */
+body.dark .inp {
+  background: #26262e !important;
+  border-color: #3a3a45 !important;
+  color: #e8e8ea !important;
+}
+body.dark .inp::placeholder   { color: #6b6f7e !important; }
+body.dark .inp:focus {
+  border-color: #5b76fe !important;
+  box-shadow: 0 0 0 3px rgba(91, 118, 254, 0.15) !important;
+}
+body.dark select.inp option   { background: #26262e; color: #e8e8ea; }
+
+/* Tracking timeline dots */
+body.dark .tl-dot             { background: #26262e !important; border-color: #3a3a45 !important; }
+body.dark .timeline::before   { background: #2e2e36 !important; }
+body.dark .tl-item.bg-blue-50 {
+  background: rgba(66, 98, 255, 0.1) !important;
+  border-color: #4262ff !important;
+}
+
+/* Hero / Greeting section gradient */
+body.dark .from-white,
+body.dark .via-white {
+  --tw-gradient-from: #1e1e22 !important;
+  --tw-gradient-via: rgba(30, 30, 34, 0.65) !important;
+}
+
+/* Tracking result panels */
+body.dark #result-panel .bg-white { background: #1e1e22 !important; }
+
+/* Scrollbar */
+body.dark ::-webkit-scrollbar-track  { background: #1e1e22; }
+body.dark ::-webkit-scrollbar-thumb  { background: #3a3a45; }
+
+/* Mobile menu */
+body.dark .mobile-menu {
+  background: #121214 !important;
+  border-color: #2e2e36 !important;
+}

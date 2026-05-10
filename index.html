@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masuk — SITTA | Universitas Terbuka</title>
+  <meta name="description"
+    content="Login ke SITTA, Sistem Informasi Tiras dan Transaksi Bahan Ajar Universitas Terbuka." />
+
+  <!-- External Libraries -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Tailwind Config -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "primary":                 "#1c1c1e",
+            "on-primary":              "#ffffff",
+            "brand-yellow":            "#ffd02f",
+            "brand-yellow-deep":       "#fcb900",
+            "yellow-light":            "#fff4c4",
+            "yellow-dark":             "#746019",
+            "brand-blue":              "#4262ff",
+            "blue-450":                "#5b76fe",
+            "blue-pressed":            "#2a41b6",
+            "brand-coral":             "#ff9999",
+            "coral-light":             "#ffc6c6",
+            "coral-dark":              "#600000",
+            "brand-rose":              "#ffd8f4",
+            "rose-light":              "#fde0f0",
+            "brand-pink":              "#fde0f0",
+            "brand-teal":              "#0fbcb0",
+            "teal-light":              "#c3faf5",
+            "moss-dark":               "#187574",
+            "brand-orange-light":      "#ffe6cd",
+            "brand-red":               "#fbd4d4",
+            "brand-red-dark":          "#e3c5c5",
+            "success-accent":          "#00b473",
+            "canvas":                  "#ffffff",
+            "surface":                 "#f7f8fa",
+            "surface-soft":            "#fafbfc",
+            "surface-yellow":          "#fff8e0",
+            "surface-pricing-featured":"#f5f3ff",
+            "hairline":                "#e0e2e8",
+            "hairline-soft":           "#eef0f3",
+            "hairline-strong":         "#c7cad5",
+            "ink-deep":                "#050038",
+            "ink":                     "#1c1c1e",
+            "charcoal":                "#2c2c34",
+            "slate":                   "#555a6a",
+            "steel":                   "#6b6f7e",
+            "stone":                   "#8e91a0",
+            "muted":                   "#a5a8b5",
+            "on-dark":                 "#ffffff",
+            "on-dark-muted":           "#a5a8b5",
+            "footer-bg":               "#1c1c1e",
+          },
+          fontFamily: { sans: ["Manrope", "sans-serif"] },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ─── Page-specific styles ─── */
+    body {
+      font-family: 'Manrope', sans-serif;
+    }
+
+    /* Hero background with dark overlay */
+    .hero-bg {
+      background: url('src/assets/img/login_bg.jpg') center / cover no-repeat;
+      position: relative;
+    }
+    .hero-bg::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(28, 28, 30, 0.4) 60%, rgba(5, 0, 56, 0.2) 100%);
+      z-index: 0;
+    }
+
+    /* (Input style ditangani oleh css/style.css — kelas .inp global) */
+
+    /* Primary button */
+    .btn-p {
+      width: 100%;
+      padding: 14px;
+      border-radius: 8px;
+      background: #1c1c1e;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-p:hover    { background: #0a0a1a; }
+    .btn-p:active   { transform: scale(0.98); }
+    .btn-p:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    /* Slide-down animation for error alert */
+    @keyframes sld {
+      from { opacity: 0; transform: translateY(-12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .sld { animation: sld 0.2s ease; }
+  </style>
+</head>
+
+<body class="min-h-screen flex" style="background: #f0f2f5;">
+
+  <!-- ══ ERROR ALERT ══ -->
+  <div id="err-alert"
+    class="hidden sld fixed top-6 left-1/2 -translate-x-1/2 z-50
+           bg-red-50 text-red-800 px-5 py-3 rounded-xl shadow-lg
+           border border-red-200 items-center gap-3 text-sm font-semibold min-w-[300px]">
+    <span class="material-symbols-outlined text-[20px]"
+      style="font-variation-settings:'FILL' 1">error</span>
+    <span id="err-msg">Email atau password yang Anda masukkan salah.</span>
+  </div>
+
+  <div class="flex w-full min-h-screen">
+
+    <!-- ══ LEFT: Login Form Panel ══ -->
+    <div class="w-full lg:w-[480px] xl:w-[540px] bg-white flex flex-col justify-center
+                px-8 py-10 md:px-12 border-r border-gray-200 shrink-0">
+
+      <!-- Brand Logo -->
+      <div class="mb-8">
+        <div class="flex items-center gap-3 mb-7">
+          <img src="src/assets/img/logo_ut.png" alt="Logo UT" class="w-8 h-8 object-contain" />
+          <div>
+            <div class="font-bold text-lg text-[#1c1c1e] leading-none">SITTA</div>
+            <div class="text-xs text-gray-600">Universitas Terbuka</div>
+          </div>
+        </div>
+        <h1 class="text-3xl font-extrabold text-[#1a1c1d] mb-2 tracking-tight">Selamat Datang</h1>
+        <p class="text-gray-600 text-[15px] leading-relaxed">
+          Masuk ke Sistem Informasi Tiras dan Transaksi Bahan Ajar untuk mengelola distribusi buku UT.
+        </p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="flex flex-col gap-5">
+        <div>
+          <label for="email" class="block text-xs font-semibold text-[#1a1c1d] uppercase tracking-wider mb-2">
+            Alamat Email
+          </label>
+          <input id="email" type="email" placeholder="nama@ut.ac.id" required class="inp" />
+        </div>
+
+        <div>
+          <label for="password" class="block text-xs font-semibold text-[#1a1c1d] uppercase tracking-wider mb-2">
+            Kata Sandi
+          </label>
+          <div class="relative">
+            <input id="password" type="password" placeholder="••••••••" required class="inp pr-12" />
+            <button type="button" onclick="togglePw()" tabindex="-1"
+              class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 transition-colors">
+              <span id="eye-icon" class="material-symbols-outlined text-[20px]">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between -mt-1">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" class="w-4 h-4 rounded accent-[#1c1c1e]" />
+            <span class="text-sm text-gray-600">Ingat sesi</span>
+          </label>
+          <button type="button" onclick="openModal('forgot-modal')"
+            class="text-sm font-semibold text-[#5f78ff] hover:underline">
+            Lupa Password?
+          </button>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn-p">
+          <span>Masuk ke SITTA</span>
+          <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-gray-200 text-center">
+        <p class="text-sm text-gray-600">
+          Belum punya akun?
+          <button onclick="openModal('reg-modal')" class="text-[#5f78ff] font-semibold hover:underline ml-1">
+            Daftarkan Akun
+          </button>
+        </p>
+      </div>
+    </div>
+
+    <!-- ══ RIGHT: Hero Panel ══ -->
+    <div class="hidden lg:flex flex-1 relative overflow-hidden hero-bg">
+      <div class="absolute inset-0 flex flex-col justify-between p-12 z-10">
+
+        <!-- Verified Badge -->
+        <div class="flex justify-end">
+          <div class="flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20
+                      px-4 py-2 rounded-full text-white/90 text-xs font-semibold">
+            <span class="material-symbols-outlined text-[16px]"
+              style="font-variation-settings:'FILL' 1">verified</span>
+            Sistem Resmi Universitas Terbuka
+          </div>
+        </div>
+
+        <!-- Stats & Tagline -->
+        <div>
+          <div class="grid grid-cols-3 gap-3 mb-10">
+            <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-5 text-center">
+              <div class="text-3xl font-extrabold text-white">100+</div>
+              <div class="text-white/60 text-s mt-1">Judul BMP</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-5 text-center">
+              <div class="text-3xl font-extrabold text-[#fecf2e]">Kuliah</div>
+              <div class="text-white/60 text-s mt-1">Fleksibel</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-5 text-center">
+              <div class="text-3xl font-extrabold text-white">500K+</div>
+              <div class="text-white/60 text-s mt-1">Mahasiswa</div>
+            </div>
+          </div>
+
+          <h2 class="text-5xl font-extrabold text-white leading-tight tracking-tight mb-4">
+            Kelola Distribusi<br />
+            <span class="text-[#fecf2e]">Bahan Ajar</span><br />
+            Lebih Efisien
+          </h2>
+          <p class="text-white/65 text-lg max-w-sm leading-relaxed">
+            Platform manajemen tiras dan transaksi bahan ajar terintegrasi untuk seluruh UPBJJ-UT di Indonesia.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL: Lupa Password ══ -->
+  <div id="forgot-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+    <div class="modal-overlay absolute inset-0 bg-black/50 backdrop-blur-sm"
+      onclick="closeModal('forgot-modal')"></div>
+    <div class="modal-box relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 z-10">
+      <button onclick="closeModal('forgot-modal')"
+        class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+      <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-5">
+        <span class="material-symbols-outlined text-[#5f78ff]"
+          style="font-variation-settings:'FILL' 1">lock_reset</span>
+      </div>
+      <h2 class="text-2xl font-bold text-[#1a1c1d] mb-2">Reset Password</h2>
+      <p class="text-gray-600 text-sm mb-6">
+        Masukkan email Anda dan kami akan mengirim instruksi untuk mereset password.
+      </p>
+      <div class="flex flex-col gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-[#1a1c1d] uppercase tracking-wider mb-2">
+            Alamat Email
+          </label>
+          <input type="email" id="forgot-email" placeholder="nama@ut.ac.id" class="inp" />
+        </div>
+        <button onclick="handleForgot()" class="btn-p">
+          <span class="material-symbols-outlined text-[18px]">send</span>
+          Kirim Instruksi Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL: Daftar Akun ══ -->
+  <div id="reg-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+    <div class="modal-overlay absolute inset-0 bg-black/50 backdrop-blur-sm"
+      onclick="closeModal('reg-modal')"></div>
+    <div class="modal-box relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 z-10">
+      <button onclick="closeModal('reg-modal')"
+        class="absolute top-4 right-4 text-gray-500 hover:text-gray-700">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+      <div class="w-12 h-12 rounded-xl bg-yellow-50 flex items-center justify-center mb-5">
+        <span class="material-symbols-outlined text-yellow-700"
+          style="font-variation-settings:'FILL' 1">person_add</span>
+      </div>
+      <h2 class="text-2xl font-bold text-[#1a1c1d] mb-2">Daftar Akun Baru</h2>
+      <p class="text-gray-600 text-sm mb-6">Isi formulir berikut untuk meminta akses ke sistem SITTA.</p>
+      <div class="flex flex-col gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-[#1a1c1d] uppercase tracking-wider mb-2">Nama Lengkap</label>
+          <input type="text" placeholder="Nama sesuai identitas" class="inp" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#1a1c1d] uppercase tracking-wider mb-2">Email Institusi</label>
+          <input type="email" placeholder="nama@ut.ac.id" class="inp" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#1a1c1d] uppercase tracking-wider mb-2">Unit / UPBJJ</label>
+          <input type="text" placeholder="Contoh: UPBJJ Jakarta" class="inp" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#1a1c1d] uppercase tracking-wider mb-2">Kata Sandi</label>
+          <input type="password" placeholder="Min. 8 karakter" class="inp" />
+        </div>
+        <button onclick="handleReg()" class="btn-p">
+          <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+          Kirim Permintaan Akses
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast-ct" class="fixed bottom-6 right-6 z-[9999] flex flex-col gap-2"></div>
+
+  <script src="js/data.js"></script>
+  <script>
+    // ── Login ──
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const pass  = document.getElementById('password').value;
+      const btn   = document.getElementById('submit-btn');
+
+      btn.disabled = true;
+      btn.innerHTML = `
+        <span class="material-symbols-outlined text-[18px]"
+              style="animation:spin 1s linear infinite">progress_activity</span>
+        Memverifikasi...
+      `;
+
+      setTimeout(() => {
+        const user = dataPengguna.find(u => u.email === email && u.password === pass);
+        if (user) {
+          sessionStorage.setItem('sittaUser', JSON.stringify(user));
+          btn.innerHTML = `
+            <span class="material-symbols-outlined text-[18px]">check_circle</span>
+            Berhasil!
+          `;
+          setTimeout(() => { window.location.href = 'dashboard.html'; }, 600);
+        } else {
+          showErr('Email atau password yang Anda masukkan salah. Silakan coba lagi.');
+          btn.disabled = false;
+          btn.innerHTML = `
+            <span>Masuk ke SITTA</span>
+            <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+          `;
+        }
+      }, 800);
+    }
+
+    // ── Error Alert ──
+    function showErr(msg) {
+      const el = document.getElementById('err-alert');
+      document.getElementById('err-msg').textContent = msg;
+      el.style.display = 'flex';
+      el.classList.remove('hidden');
+      setTimeout(() => { el.style.display = 'none'; }, 6000);
+    }
+
+    // ── Password Visibility Toggle ──
+    function togglePw() {
+      const pw = document.getElementById('password');
+      const ic = document.getElementById('eye-icon');
+      pw.type          = pw.type === 'password' ? 'text' : 'password';
+      ic.textContent   = pw.type === 'password' ? 'visibility' : 'visibility_off';
+    }
+
+    // ── Modal Helpers (page-local, since script.js not loaded here) ──
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('flex');
+      el.classList.add('hidden');
+    }
+
+    // ── Toast (page-local) ──
+    function showToast(msg, type = 'info') {
+      const icons  = { success: 'check_circle', error: 'error', info: 'info' };
+      const colors = { success: 'border-green-500', error: 'border-red-500', info: 'border-blue-500' };
+      const ct = document.getElementById('toast-ct');
+      const t  = document.createElement('div');
+      t.className = `flex items-center gap-3 bg-[#1c1c1e] text-white px-5 py-3 rounded-xl shadow-lg
+                     text-sm font-medium border-l-4 ${colors[type]} max-w-xs`;
+      t.innerHTML = `
+        <span class="material-symbols-outlined text-[18px]"
+              style="font-variation-settings:'FILL' 1">${icons[type]}</span>
+        ${msg}
+      `;
+      ct.appendChild(t);
+      setTimeout(() => t.remove(), 4000);
+    }
+
+    // ── Forgot / Register Handlers ──
+    function handleForgot() {
+      closeModal('forgot-modal');
+      showToast('Instruksi reset dikirim ke email Anda.', 'info');
+    }
+    function handleReg() {
+      closeModal('reg-modal');
+      showToast('Permintaan akses terkirim. Tunggu konfirmasi admin.', 'success');
+    }
+
+    // Close modals with Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal('forgot-modal');
+        closeModal('reg-modal');
+      }
+    });
+  </script>
+</body>
+</html>

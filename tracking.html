@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracking Pengiriman — SITTA | Universitas Terbuka</title>
+  <meta name="description"
+    content="Lacak status pengiriman bahan ajar berdasarkan Nomor Delivery Order (DO) di sistem SITTA UT." />
+
+  <!-- External Libraries -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Anti-flash dark mode -->
+  <script>if (localStorage.getItem('sittaDark') === '1') document.documentElement.classList.add('dark-pre');</script>
+  <style>.dark-pre body, .dark-pre { background: #121214 !important; }</style>
+
+  <!-- Tailwind Config -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "primary":          "#1c1c1e",
+            "on-primary":       "#ffffff",
+            "brand-yellow":     "#ffd02f",
+            "brand-yellow-deep":"#fcb900",
+            "brand-blue":       "#4262ff",
+            "brand-coral":      "#ff9999",
+            "success-accent":   "#00b473",
+            "surface":          "#f0f2f5",
+          },
+          fontFamily: { sans: ["Manrope", "sans-serif"] },
+        },
+      },
+    };
+  </script>
+
+  <!-- Auth Guard -->
+  <script>
+    if (!sessionStorage.getItem('sittaUser')) {
+      window.location.replace('index.html');
+    }
+  </script>
+
+  <style>
+    body { font-family: 'Manrope', sans-serif; background: #f0f2f5; }
+
+    /* Nav Link */
+    .nav-link {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      padding: 0 18px;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+    }
+    .nav-link:hover  { color: #fff; background: rgba(255, 255, 255, 0.1); }
+    .nav-link.active { color: #fff; border-bottom-color: #ffd02f; }
+
+    /* Timeline Components */
+    .timeline {
+      position: relative;
+      padding-left: 36px;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 14px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: #e0e2e8;
+    }
+    .tl-item {
+      position: relative;
+      padding-bottom: 24px;
+    }
+    .tl-item:last-child {
+      padding-bottom: 0;
+    }
+    .tl-dot {
+      position: absolute;
+      left: -29px;
+      top: 4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #c7c6ca;
+      background: #fff;
+      z-index: 1;
+    }
+    .tl-dot.done   { background: #5f78ff; border-color: #5f78ff; }
+    .tl-dot.active {
+      background: #5f78ff;
+      border-color: #5f78ff;
+      box-shadow: 0 0 0 5px rgba(95, 120, 255, 0.2);
+      animation: pulse-ring 2s infinite;
+    }
+
+    /* Pulse animation */
+    @keyframes pulse-ring {
+      0%, 100% { box-shadow: 0 0 0 5px rgba(95, 120, 255, 0.2); }
+      50%      { box-shadow: 0 0 0 8px rgba(95, 120, 255, 0.08); }
+    }
+
+    /* Render animation */
+    .result-panel { animation: fadeUp 0.35s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Mobile menu */
+    .mobile-menu { display: none; flex-direction: column; gap: 2px; padding: 8px 0; }
+    @media(max-width: 768px) { .mobile-menu.open { display: flex; } }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { animation: spin 1s linear infinite; display: inline-block; }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col app-page">
+
+  <!-- ══ TOP NAVIGATION BAR ══ -->
+  <header id="topbar" class="bg-[#1c1c1e] text-white sticky top-0 z-50 h-[72px] border-b border-white/10">
+    <div class="flex items-center justify-between px-6 w-full max-w-[1440px] mx-auto h-full gap-4">
+
+      <!-- Brand + Nav (Desktop) -->
+      <div class="flex items-center h-full gap-0">
+        <a href="dashboard.html" class="flex items-center gap-2 mr-4 hover:opacity-90 transition-opacity">
+          <img src="src/assets/img/logo_ut.png" alt="Logo UT" class="w-8 h-8 object-contain" />
+          <span class="font-bold text-[17px] tracking-tight">SITTA</span>
+        </a>
+        <nav class="hidden md:flex items-center h-full">
+          <a href="dashboard.html" class="nav-link">Dashboard</a>
+          <a href="tracking.html"  class="nav-link active">Tracking</a>
+          <a href="stok.html"      class="nav-link">Stok Bahan Ajar</a>
+        </nav>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+
+        <!-- Dark Mode Toggle -->
+        <label class="dark-toggle hidden md:flex items-center" title="Mode Gelap">
+          <input type="checkbox" class="dark-mode-input" onchange="toggleDarkMode(this.checked)">
+          <div class="dark-toggle-track"></div>
+          <div class="dark-toggle-thumb">
+            <span class="material-symbols-outlined dark-toggle-icon"
+              style="font-size:11px;font-variation-settings:'FILL' 1">dark_mode</span>
+          </div>
+        </label>
+
+        <!-- User Avatar Dropdown -->
+        <div class="relative" id="user-dropdown-wrapper">
+          <button onclick="toggleUserMenu()"
+            class="flex items-center gap-2 hover:bg-white/15 rounded-full px-3 py-1.5 transition-colors">
+            <div id="user-avatar"
+              class="w-8 h-8 rounded-full bg-[#ffd02f] text-[#1c1c1e] flex items-center justify-center font-bold text-sm">
+              AS
+            </div>
+            <span id="user-name" class="hidden md:block text-sm font-semibold text-white/90">Admin SITTA</span>
+            <span class="material-symbols-outlined text-[18px] text-white/70">expand_more</span>
+          </button>
+
+          <!-- Dropdown Menu -->
+          <div id="user-menu"
+            class="hidden absolute right-0 top-[60px] w-52 bg-[#1c1c1e] rounded-xl shadow-xl border border-white/10 py-2 z-50 slide-down">
+            <div class="px-4 py-3 border-b border-white/10">
+              <p class="text-sm font-bold text-white" id="menu-user-name">Admin SITTA</p>
+              <p class="text-xs text-white/60" id="menu-user-role">Administrator</p>
+            </div>
+
+            <!-- Dark mode toggle inside menu -->
+            <div class="flex items-center justify-between px-4 py-2.5 border-t border-white/10 mt-1">
+              <span class="flex items-center gap-3 text-sm text-white/80">
+                <span class="material-symbols-outlined text-[18px]">dark_mode</span> Mode Gelap
+              </span>
+              <label class="dark-toggle">
+                <input type="checkbox" class="dark-mode-input" onchange="toggleDarkMode(this.checked)">
+                <div class="dark-toggle-track"></div>
+                <div class="dark-toggle-thumb">
+                  <span class="material-symbols-outlined dark-toggle-icon"
+                    style="font-size:11px;font-variation-settings:'FILL' 1">dark_mode</span>
+                </div>
+              </label>
+            </div>
+            <div class="border-t border-white/10 mt-1 pt-1">
+              <button onclick="confirmLogout()"
+                class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition-colors">
+                <span class="material-symbols-outlined text-[18px]">logout</span> Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hamburger (mobile) -->
+        <button onclick="toggleMobileMenu()"
+          class="md:hidden w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/15 transition-colors">
+          <span class="material-symbols-outlined text-[22px]">menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div id="mobile-nav" class="mobile-menu bg-[#1c1c1e] border-t border-white/10 px-4">
+      <a href="dashboard.html"
+        class="flex items-center gap-3 px-4 py-3 text-white/80 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]">dashboard</span> Dashboard
+      </a>
+      <a href="tracking.html"
+        class="flex items-center gap-3 px-4 py-3 text-white font-semibold rounded-lg bg-white/10">
+        <span class="material-symbols-outlined text-[20px]">local_shipping</span> Tracking
+      </a>
+      <a href="stok.html"
+        class="flex items-center gap-3 px-4 py-3 text-white/80 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]">inventory_2</span> Stok Bahan Ajar
+      </a>
+    </div>
+  </header>
+
+  <!-- ══ MAIN CONTENT ══ -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-6 py-10">
+
+    <!-- Page Header & Search -->
+    <div class="max-w-2xl mb-10">
+      <div class="flex items-center gap-2 text-blue-600 text-sm font-semibold mb-3">
+        <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:'FILL' 1">local_shipping</span>
+        Tracking Pengiriman
+      </div>
+      <h1 class="text-4xl font-extrabold text-[#1c1c1e] tracking-tight mb-3">Lacak Delivery Order</h1>
+      <p class="text-gray-600 text-base mb-6">
+        Masukkan nomor Delivery Order (DO) untuk melihat status dan riwayat perjalanan paket bahan ajar.
+      </p>
+
+      <!-- Search Input -->
+      <div class="flex gap-3">
+        <div class="relative flex-1">
+          <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-[20px]">search</span>
+          <input id="do-input" type="text" placeholder="Masukkan Nomor DO (cth: 2026811485)"
+            class="w-full pl-12 pr-4 py-4 border border-gray-200 rounded-xl bg-white text-[#1a1c1d] text-base
+                   focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition-all shadow-sm font-medium"
+            onkeydown="if(event.key === 'Enter') cariDO()" />
+        </div>
+        <button id="cari-btn" onclick="cariDO()"
+          class="bg-[#1c1c1e] text-white px-7 py-4 rounded-xl font-bold text-sm hover:bg-[#050038] transition-colors shadow-sm whitespace-nowrap">
+          Lacak
+        </button>
+      </div>
+
+    <!-- State: Empty (Awal) -->
+    <div id="empty-state" class="flex flex-col items-center justify-center py-20 text-center">
+      <div class="w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mb-5">
+        <span class="material-symbols-outlined text-gray-400 text-[44px]"
+          style="font-variation-settings:'FILL' 1">local_shipping</span>
+      </div>
+      <h3 class="text-lg font-bold text-gray-500 mb-1">Belum ada pencarian</h3>
+      <p class="text-sm text-gray-400 max-w-xs">Masukkan nomor DO di atas untuk melacak status pengiriman bahan ajar.</p>
+    </div>
+
+    <!-- State: Not found -->
+    <div id="not-found" class="hidden flex-col items-center justify-center py-20 text-center">
+      <div class="w-20 h-20 rounded-2xl bg-red-50 flex items-center justify-center mb-5">
+        <span class="material-symbols-outlined text-red-300 text-[44px]"
+          style="font-variation-settings:'FILL' 1">search_off</span>
+      </div>
+      <h3 class="text-lg font-bold text-gray-600 mb-1">Nomor DO Tidak Ditemukan</h3>
+      <p class="text-sm text-gray-500">Pastikan nomor DO yang dimasukkan benar</p>
+    </div>
+
+    <!-- State: Result Panel -->
+    <div id="result-panel" class="hidden result-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Status + Details -->
+        <div class="lg:col-span-4 flex flex-col gap-5">
+          <!-- Status Card -->
+          <div class="bg-white border border-gray-200 rounded-2xl p-6 relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-t-2xl"></div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Status Saat Ini</span>
+              <span class="material-symbols-outlined text-gray-400 text-[22px]">schedule</span>
+            </div>
+            <h2 id="res-status" class="text-2xl font-extrabold text-[#1c1c1e] mb-1">–</h2>
+            <p id="res-tanggal" class="text-sm text-gray-500 mb-4">–</p>
+            <div class="flex items-center gap-2 pt-4 border-t border-gray-200">
+              <div class="w-2 h-2 rounded-full bg-blue-600" style="animation:pulse-ring 2s infinite"></div>
+              <span class="text-xs font-semibold text-gray-600" id="res-live">Live Tracking</span>
+            </div>
+          </div>
+
+          <!-- Details Card -->
+          <div class="bg-white border border-gray-200 rounded-2xl p-6">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">Detail Pengiriman</p>
+            <div class="flex flex-col gap-3">
+              <div class="flex justify-between items-center pb-3 border-b border-gray-200">
+                <span class="text-sm text-gray-600">Nomor DO</span>
+                <span class="text-sm font-bold text-[#1c1c1e]" id="res-nodo">–</span>
+              </div>
+              <div class="flex justify-between items-center pb-3 border-b border-gray-200">
+                <span class="text-sm text-gray-600">Penerima</span>
+                <span class="text-sm font-bold text-[#1c1c1e]" id="res-nama">–</span>
+              </div>
+              <div class="flex justify-between items-center pb-3 border-b border-gray-200">
+                <span class="text-sm text-gray-600">Ekspedisi</span>
+                <span class="text-sm font-bold text-[#1c1c1e]" id="res-eksp">–</span>
+              </div>
+              <div class="flex justify-between items-center pb-3 border-b border-gray-200">
+                <span class="text-sm text-gray-600">Paket</span>
+                <span class="text-sm font-bold text-[#1c1c1e]" id="res-paket">–</span>
+              </div>
+              <div class="flex justify-between items-center pb-3 border-b border-gray-200">
+                <span class="text-sm text-gray-600">Tgl. Kirim</span>
+                <span class="text-sm font-bold text-[#1c1c1e]" id="res-tgl">–</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-gray-600">Total</span>
+                <span class="text-base font-extrabold text-[#1c1c1e]" id="res-total">–</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Timeline -->
+        <div class="lg:col-span-8 bg-white border border-gray-200 rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Riwayat Perjalanan</p>
+              <h3 class="text-lg font-bold text-[#1c1c1e]">Timeline Pengiriman</h3>
+            </div>
+            <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full"
+              id="res-total-step">– Tahap</span>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="mb-6">
+            <div class="flex items-center justify-between text-xs text-gray-500 mb-2">
+              <span>Progres Pengiriman</span>
+              <span id="res-pct" class="font-semibold text-blue-600">0%</span>
+            </div>
+            <div class="w-full bg-gray-100 rounded-full h-2">
+              <div id="res-progress-bar"
+                class="bg-gradient-to-r from-blue-500 to-indigo-500 h-2 rounded-full transition-all duration-700"
+                style="width:0%"></div>
+            </div>
+          </div>
+
+          <!-- Timeline Items -->
+          <div id="timeline-container" class="timeline"></div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ══ FOOTER ══ -->
+  <footer class="bg-[#1c1c1e] text-white/60 py-5 px-6 mt-8">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-between">
+      <span class="text-sm font-semibold text-white/70">SITTA — Universitas Terbuka</span>
+      <p class="text-xs">Sistem Informasi Tiras dan Transaksi Bahan Ajar &copy; 2025</p>
+    </div>
+  </footer>
+
+  <!-- ══ MODAL: Konfirmasi Logout ══ -->
+  <div id="logout-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+    <div class="modal-overlay absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="modal-box relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-7 z-10 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-4">
+        <span class="material-symbols-outlined text-red-500 text-[28px]"
+          style="font-variation-settings:'FILL' 1">logout</span>
+      </div>
+      <h2 class="text-xl font-bold text-[#1a1c1d] mb-2">Keluar dari SITTA?</h2>
+      <p class="text-gray-600 text-sm mb-6">
+        Anda akan keluar dari sesi aktif. Pastikan semua pekerjaan telah disimpan.
+      </p>
+      <div class="flex gap-3">
+        <button onclick="closeModal('logout-modal')"
+          class="flex-1 py-3 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors">
+          Batal
+        </button>
+        <button onclick="doLogout()"
+          class="flex-1 py-3 rounded-xl bg-red-500 text-white font-semibold text-sm hover:bg-red-600 transition-colors">
+          Ya, Keluar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-ct" class="fixed bottom-6 right-6 z-[9999] flex flex-col gap-2"></div>
+
+  <!-- Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script>
+    // ── Auth & User Init ──
+    const displayUser = requireAuth();
+    if (!displayUser) throw new Error("Not authenticated");
+
+    const initials = displayUser.avatar || displayUser.nama.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+    document.getElementById('user-avatar').textContent    = initials;
+    document.getElementById('user-name').textContent      = displayUser.nama;
+    document.getElementById('menu-user-name').textContent = displayUser.nama;
+    document.getElementById('menu-user-role').textContent = displayUser.role || 'Administrator';
+
+    // ── Tracking Search ──
+    /** Mengisi otomatis input nomor DO */
+    function fillDO(val) {
+      document.getElementById('do-input').value = val;
+      cariDO();
+    }
+
+    /** Menjalankan pencarian DO berdasarkan input */
+    function cariDO() {
+      const input = document.getElementById('do-input').value.trim();
+      const btn   = document.getElementById('cari-btn');
+      if (!input) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Mencari...';
+
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = 'Lacak';
+
+        const data = dataTracking[input];
+        document.getElementById('empty-state').classList.add('hidden');
+
+        if (!data) {
+          document.getElementById('not-found').classList.remove('hidden');
+          document.getElementById('not-found').style.display = 'flex';
+          document.getElementById('result-panel').classList.add('hidden');
+        } else {
+          document.getElementById('not-found').classList.add('hidden');
+          document.getElementById('not-found').style.display = 'none';
+          renderResult(data);
+        }
+      }, 600);
+    }
+
+    /** Menampilkan data tracking pada result panel */
+    function renderResult(data) {
+      const panel = document.getElementById('result-panel');
+      panel.classList.remove('hidden');
+
+      const statusColors = {
+        'Dalam Perjalanan': '#5f78ff',
+        'Dikirim':          '#00b473',
+        'Tertunda':         '#ba1a1a',
+      };
+
+      document.getElementById('res-status').textContent  = data.status;
+      document.getElementById('res-status').style.color  = statusColors[data.status] || '#1c1c1e';
+      document.getElementById('res-tanggal').textContent = `Dikirim: ${data.tanggalKirim}`;
+      document.getElementById('res-nodo').textContent    = data.nomorDO;
+      document.getElementById('res-nama').textContent    = data.nama;
+      document.getElementById('res-eksp').textContent    = data.ekspedisi;
+      document.getElementById('res-paket').textContent   = data.paket;
+      document.getElementById('res-tgl').textContent     = data.tanggalKirim;
+      document.getElementById('res-total').textContent   = data.total;
+      document.getElementById('res-live').textContent    = data.status === 'Dikirim' ? '✔ Terkirim' : 'Live Tracking Aktif';
+
+      // Hitung progres
+      const steps = data.perjalanan;
+      const total = steps.length;
+      const isDone = data.status === 'Dikirim';
+      const doneCount = isDone ? total : total - 1;
+      const pct = Math.round((doneCount / total) * 100);
+
+      document.getElementById('res-total-step').textContent   = `${total} Tahap`;
+      document.getElementById('res-pct').textContent          = `${pct}%`;
+      document.getElementById('res-progress-bar').style.width = `${pct}%`;
+
+      // Render timeline
+      const timelineContainer = document.getElementById('timeline-container');
+      timelineContainer.innerHTML = '';
+
+      steps.forEach((step, idx) => {
+        const isLast     = idx === total - 1;
+        const isDoneStep = idx < doneCount;
+        const isActive   = !isDone && isLast;
+        const dotClass   = isActive ? 'tl-dot active' : (isDoneStep ? 'tl-dot done' : 'tl-dot');
+
+        const activeStyles = isActive
+          ? 'bg-blue-50 -ml-3 pl-3 pr-3 py-2 rounded-xl border-l-2 border-blue-400'
+          : '';
+
+        const textStyles = isActive
+          ? 'text-blue-700'
+          : (isDoneStep ? 'text-[#1a1c1d]' : 'text-gray-500');
+
+        timelineContainer.innerHTML += `
+          <div class="tl-item ${activeStyles}">
+            <div class="${dotClass}"></div>
+            <div>
+              <p class="text-xs text-gray-500 mb-0.5">${step.waktu}</p>
+              <p class="text-sm font-semibold ${textStyles}">${step.keterangan}</p>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    // Eksekusi awal jika ada parameter URL 'do'
+    const urlDO = new URLSearchParams(window.location.search).get('do');
+    if (urlDO) {
+      fillDO(urlDO);
+    }
+
+    // ── UI Helpers ──
+    function toggleUserMenu() {
+      document.getElementById('user-menu').classList.toggle('hidden');
+    }
+    function toggleMobileMenu() {
+      document.getElementById('mobile-nav').classList.toggle('open');
+    }
+
+    // Tutup dropdown menu profil saat mengklik area di luarnya
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('user-dropdown-wrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        const um = document.getElementById('user-menu');
+        if (um) um.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
